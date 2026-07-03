@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Darts Scoreboard & Sheet</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+            height: 100dvh;
+            overflow: hidden;
+        }
+        .mono {
+            font-family: 'Share Tech Mono', monospace;
+        }
+        /* Custom scrollbar for chalkboard history */
+        .chalkboard-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .chalkboard-scroll::-webkit-scrollbar-track {
+            background: rgba(241, 245, 249, 0.5);
+            border-radius: 4px;
+        }
+        .chalkboard-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        .chalkboard-scroll::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Darts Scoreboard">
+</head>
+<body class="flex flex-col justify-between select-none">
+
+    <main class="flex-grow flex flex-col justify-between overflow-hidden h-[100dvh]">
+        
+        <!-- Scoreboard split screen (Strict 2 columns for 1v1, 2v2, 3some. 3 columns ONLY for 1v1v1) -->
+        <div id="scoreboard-grid" class="grid grid-cols-2 h-[42dvh] divide-x-2 divide-slate-200 border-b-2 border-slate-200 shrink-0">
+            
+            <!-- Team 1 Pane -->
+            <div id="pane-t1" class="flex flex-col justify-between p-1 bg-white transition-all duration-300 min-h-0">
+                <!-- Extremely compact top name container to give max space for history -->
+                <div class="text-center pt-0.5 min-h-[38px] flex flex-col justify-center shrink-0">
+                    <p class="text-xs sm:text-sm md:text-base text-amber-950 font-black leading-none min-h-[16px]" id="t1-active-player-badge"></p>
+                </div>
+                
+                <!-- Large Chalkboard History Feed for Team 1 (Now fully scrollable and optimized with min-h-0) -->
+                <div class="flex-grow my-0.5 overflow-hidden flex flex-col justify-end min-h-0">
+                    <div id="t1-history-list" class="flex-grow overflow-y-auto chalkboard-scroll space-y-1 border-t border-b border-slate-100 py-1 bg-slate-50/80 rounded-lg px-1.5 min-h-0">
+                        <!-- Dynamic history rows here -->
+                    </div>
+                </div>
+
+                <!-- Giant score display -->
+                <div class="text-center pb-0.5 shrink-0">
+                    <div class="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-black text-slate-700 tracking-tight leading-none mono" id="t1-score">501</div>
+                    <p class="text-[8px] sm:text-[9px] uppercase tracking-widest text-slate-400 font-bold mt-0.5" id="t1-checkout-suggestion">No Checkout</p>
+                </div>
+            </div>
+
+            <!-- Team 2 Pane -->
+            <div id="pane-t2" class="flex flex-col justify-between p-1 bg-white transition-all duration-300 min-h-0">
+                <!-- Extremely compact top name container -->
+                <div class="text-center pt-0.5 min-h-[38px] flex flex-col justify-center shrink-0">
+                    <p class="text-xs sm:text-sm md:text-base text-amber-950 font-black leading-none min-h-[16px]" id="t2-active-player-badge"></p>
+                </div>
+
+                <!-- Large Chalkboard History Feed for Team 2 (Now fully scrollable and optimized with min-h-0) -->
+                <div class="flex-grow my-0.5 overflow-hidden flex flex-col justify-end min-h-0">
+                    <div id="t2-history-list" class="flex-grow overflow-y-auto chalkboard-scroll space-y-1 border-t border-b border-slate-100 py-1 bg-slate-50/80 rounded-lg px-1.5 min-h-0">
+                        <!-- Dynamic history rows here -->
+                    </div>
+                </div>
+
+                <!-- Giant score display -->
+                <div class="text-center pb-0.5 shrink-0">
+                    <div class="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-black text-slate-700 tracking-tight leading-none mono" id="t2-score">501</div>
+                    <p class="text-[8px] sm:text-[9px] uppercase tracking-widest text-slate-400 font-bold mt-0.5" id="t2-checkout-suggestion">No Checkout</p>
+                </div>
+            </div>
+
+            <!-- Team 3 Pane (Only shown in 1v1v1 mode, hidden in 1v1, 2v2, and 3some) -->
+            <div id="pane-t3" class="flex flex-col justify-between p-1 bg-white transition-all duration-300 hidden min-h-0">
+                <!-- Extremely compact top name container -->
+                <div class="text-center pt-0.5 min-h-[38px] flex flex-col justify-center shrink-0">
+                    <p class="text-xs sm:text-sm md:text-base text-amber-950 font-black leading-none min-h-[16px]" id="t3-active-player-badge"></p>
+                </div>
+
+                <!-- Large Chalkboard History Feed for Team 3 (Now fully scrollable and optimized with min-h-0) -->
+                <div class="flex-grow my-0.5 overflow-hidden flex flex-col justify-end min-h-0">
+                    <div id="t3-history-list" class="flex-grow overflow-y-auto chalkboard-scroll space-y-1 border-t border-b border-slate-100 py-1 bg-slate-50/80 rounded-lg px-1.5 min-h-0">
+                        <!-- Dynamic history rows here -->
+                    </div>
+                </div>
+
+                <!-- Giant score display -->
+                <div class="text-center pb-0.5 shrink-0">
+                    <div class="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-black text-slate-700 tracking-tight leading-none mono" id="t3-score">501</div>
+                    <p class="text-[8px] sm:text-[9px] uppercase tracking-widest text-slate-400 font-bold mt-0.5" id="t3-checkout-suggestion">No Checkout</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Active Status Bar -->
+        <div class="bg-slate-100 px-3 py-1 flex items-center justify-between border-b border-slate-200 h-[7dvh] shrink-0">
+            <div class="flex items-center gap-2">
+                <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Mata:</span>
+                <div class="text-xl font-black text-amber-600 mono bg-white px-3 py-0.5 rounded-md border border-slate-200 min-w-[55px] text-center" id="score-display">0</div>
+            </div>
+            <!-- Dynamic Active Shooter Tag -->
+            <div class="text-[10px] font-semibold text-slate-600 bg-white px-2.5 py-1 rounded-full flex items-center gap-1 border border-slate-200 shadow-sm">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span id="active-player-banner">Active: Loading...</span>
+            </div>
+        </div>
+
+        <!-- Input Numpad - Fixed at 43% of dynamic viewport -->
+        <div class="bg-slate-200 p-1.5 grid grid-cols-4 gap-1.5 h-[43dvh] shrink-0">
+            <button onclick="pressKey(1)" class="bg-white hover:bg-slate-50 active:scale-95 transition rounded-xl flex items-center justify-center text-xl font-bold text-slate-800 shadow-sm border border-slate-300/40">1</button>
+            <button onclick="pressKey(2)" class="bg-white hover:bg-slate-50 active:scale-95 transition rounded-xl flex items-center justify-center text-xl font-bold text-slate-800 shadow-sm border border-slate-300/40">2</button>
+            <button onclick="pressKey(3)" class="bg-white hover:bg-slate-50 active:scale-95 transition rounded-xl flex items-center justify-center text-xl font-bold text-slate-800 shadow-sm border border-slate-300/40">3</button>
+            <button onclick="pressBackspace()" class="bg-red-50 hover:bg-red-100 text-red-500 active:scale-95 transition rounded-xl flex flex-col items-center justify-center text-[10px] font-bold gap-0.5 shadow-sm border border-red-200">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2M3 12l6.414-6.414A2 2 0 0010.828 5H19a2 2 0 012 2v10a2 2 0 01-2 2h-8.172a2 2 0 01-1.414-.586L3 12z"/></svg>
+                <span>PADAM</span>
+            </button>
+
+            <button onclick="pressKey(4)" class="bg-white hover:bg-slate-50 active:scale-95 transition rounded-xl flex items-center justify-center text-xl font-bold text-slate-800 shadow-sm border border-slate-300/40">4</button>
+            <button onclick="pressKey(5)" class="bg-white hover:bg-slate-50 active:scale-95 transition rounded-xl flex items-center justify-center text-xl font-bold text-slate-800 shadow-sm border border-slate-300/40">5</button>
+            <button onclick="pressKey(6)" class="bg-white hover:bg-slate-50 active:scale-95 transition rounded-xl flex items-center justify-center text-xl font-bold text-slate-800 shadow-sm border border-slate-300/40">6</button>
+            <button onclick="pressBust()" class="bg-amber-50 hover:bg-amber-100 text-amber-600 active:scale-95 transition rounded-xl flex flex-col items-center justify-center text-[10px] font-extrabold gap-0.5 shadow-sm border border-amber-200">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                <span>BUST</span>
+            </button>
+
+            <button onclick="pressKey(7)" class="bg-white hover:bg-slate-50 active:scale-95 transition rounded-xl flex items-center justify-center text-xl font-bold text-slate-800 shadow-sm border border-slate-300/40">7</button>
+            <button onclick="pressKey(8)" class="bg-white hover:bg-slate-50 active:scale-95 transition rounded-xl flex items-center justify-center text-xl font-bold text-slate-800 shadow-sm border border-slate-300/40">8</button>
+            <button onclick="pressKey(9)" class="bg-white hover:bg-slate-50 active:scale-95 transition rounded-xl flex items-center justify-center text-xl font-bold text-slate-800 shadow-sm border border-slate-300/40">9</button>
+            <button onclick="pressUndo()" class="bg-slate-50 hover:bg-slate-100 active:scale-95 transition rounded-xl flex flex-col items-center justify-center text-[10px] font-bold gap-0.5 text-slate-600 shadow-sm border border-slate-200">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
+                <span>UNDO</span>
+            </button>
+
+            <button onclick="clearScoreInput()" class="bg-slate-50 hover:bg-slate-100 active:scale-95 transition rounded-xl flex items-center justify-center text-amber-600 shadow-sm border border-slate-200">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            </button>
+            <button onclick="pressKey(0)" class="bg-white hover:bg-slate-50 active:scale-95 transition rounded-xl flex items-center justify-center text-xl font-bold text-slate-800 shadow-sm border border-slate-300/40">0</button>
+            <button id="btn-enter" onclick="submitScore()" class="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-extrabold text-base active:scale-95 transition rounded-xl flex items-center justify-center shadow-md col-span-2">
+                ENTER
+            </button>
+        </div>
+
+        <!-- Footer Actions -->
+        <div class="bg-white px-3 py-1.5 border-t border-slate-200 flex justify-between gap-2 h-[8dvh] shrink-0">
+            <button onclick="toggleSheetModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 py-1.5 px-3 rounded-xl font-bold flex items-center justify-center gap-1.5 text-xs transition border border-slate-200">
+                <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                <span>LIHAT EXCEL SHEET</span>
+            </button>
+            <button id="btn-fullscreen-toggle" onclick="toggleFullscreen()" class="bg-slate-100 hover:bg-slate-200 text-slate-600 px-3 rounded-xl font-bold text-xs transition border border-slate-200 flex items-center gap-1">
+                <span>📺 SCREEN</span>
+            </button>
+            <button onclick="toggleSetupModal(true)" class="bg-amber-100 hover:bg-amber-200 text-amber-700 px-3 rounded-xl font-bold text-xs transition border border-amber-200">
+                ⚙️ SETTINGS
+            </button>
+            <button onclick="resetGame()" class="bg-red-50 hover:bg-red-100 border border-red-200 text-red-500 py-1.5 px-3 rounded-xl font-bold text-xs transition">
+                RESET LEG
+            </button>
+        </div>
+    </main>
+
+    <!-- Setup Modal -->
+    <div id="setup-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm items-center justify-center p-4 z-50 flex">
+        <div class="bg-white rounded-2xl w-full max-w-md border border-slate-200 flex flex-col max-h-[90vh] shadow-xl">
+            <div class="p-4 border-b border-slate-200 flex justify-between items-center bg-slate-50 rounded-t-2xl">
+                <h3 class="text-sm font-bold text-amber-600 flex items-center gap-1.5">
+                    <span>⚙|</span>
+                    <span>TETAPAN PERMAINAN & PEMAIN</span>
+                </h3>
+                <button onclick="toggleSetupModal(false)" class="text-slate-400 hover:text-slate-600 text-xl font-bold">×</button>
+            </div>
+            
+            <div class="p-4 overflow-y-auto flex-grow space-y-4">
+                <!-- Select Match Mode -->
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Mod Permainan</label>
+                    <div class="grid grid-cols-4 gap-1">
+                        <button id="mode-single" onclick="setGameType('single')" class="py-2.5 px-1 rounded-xl font-bold text-[10px] sm:text-xs border-2 border-amber-500 bg-amber-50 text-amber-600 transition">
+                            👤 1v1
+                        </button>
+                        <button id="mode-doubles" onclick="setGameType('doubles')" class="py-2.5 px-1 rounded-xl font-bold text-[10px] sm:text-xs border-2 border-slate-200 hover:border-slate-300 bg-transparent text-slate-500 transition">
+                            👥 2v2
+                        </button>
+                        <button id="mode-3some" onclick="setGameType('3some')" class="py-2.5 px-1 rounded-xl font-bold text-[10px] sm:text-xs border-2 border-slate-200 hover:border-slate-300 bg-transparent text-slate-500 transition">
+                            👥 3some
+                        </button>
+                        <button id="mode-1v1v1" onclick="setGameType('1v1v1')" class="py-2.5 px-1 rounded-xl font-bold text-[10px] sm:text-xs border-2 border-slate-200 hover:border-slate-300 bg-transparent text-slate-500 transition">
+                            👥 1v1v1
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Manage Player Database pool -->
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Tambah Pemain Baru</label>
+                    <div class="flex gap-2">
+                        <input id="new-player-input" type="text" placeholder="Masukkan nama..." class="flex-grow bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-amber-500">
+                        <button onclick="addNewPlayer()" class="bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-xs px-3 py-1.5 rounded-xl transition">
+                            TAMBAH
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Assign Players to Teams -->
+                <div class="space-y-3">
+                    <!-- Team 1 Selectors -->
+                    <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200" id="group-team1-selection">
+                        <h4 class="text-[10px] font-extrabold text-amber-600 uppercase tracking-wider mb-1.5" id="label-team1-selection">PLAYER 1</h4>
+                        <div class="space-y-1.5">
+                            <select id="select-t1-a" class="w-full bg-white border border-slate-200 rounded-lg p-2 text-xs text-slate-700 focus:outline-none focus:border-amber-500"></select>
+                            <select id="select-t1-b" class="w-full bg-white border border-slate-200 rounded-lg p-2 text-xs text-slate-700 focus:outline-none focus:border-amber-500 hidden"></select>
+                            <select id="select-t1-c" class="w-full bg-white border border-slate-200 rounded-lg p-2 text-xs text-slate-700 focus:outline-none focus:border-amber-500 hidden"></select>
+                        </div>
+                    </div>
+
+                    <!-- Team 2 Selectors -->
+                    <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200" id="group-team2-selection">
+                        <h4 class="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider mb-1.5" id="label-team2-selection">PLAYER 2</h4>
+                        <div class="space-y-1.5">
+                            <select id="select-t2-a" class="w-full bg-white border border-slate-200 rounded-lg p-2 text-xs text-slate-700 focus:outline-none focus:border-amber-500"></select>
+                            <select id="select-t2-b" class="w-full bg-white border border-slate-200 rounded-lg p-2 text-xs text-slate-700 focus:outline-none focus:border-amber-500 hidden"></select>
+                            <select id="select-t2-c" class="w-full bg-white border border-slate-200 rounded-lg p-2 text-xs text-slate-700 focus:outline-none focus:border-amber-500 hidden"></select>
+                        </div>
+                    </div>
+
+                    <!-- Team 3 Selectors (Only for 1v1v1) -->
+                    <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 hidden" id="group-team3-selection">
+                        <h4 class="text-[10px] font-extrabold text-emerald-600 uppercase tracking-wider mb-1.5" id="label-team3-selection">PLAYER 3</h4>
+                        <div class="space-y-1.5">
+                            <select id="select-t3-a" class="w-full bg-white border border-slate-200 rounded-lg p-2 text-xs text-slate-700 focus:outline-none focus:border-emerald-500"></select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-3 border-t border-slate-200 bg-slate-50 rounded-b-2xl flex gap-2">
+                <button onclick="startGame()" class="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white py-3 rounded-xl font-bold text-xs tracking-wider shadow-md transition">
+                    MULA PERMAINAN BARU
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sheet Modal -->
+    <div id="sheet-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm items-center justify-center p-4 z-50 hidden flex">
+        <div class="bg-white rounded-2xl w-full max-w-2xl border border-slate-200 flex flex-col max-h-[85vh] shadow-xl">
+            <div class="p-4 border-b border-slate-200 flex justify-between items-center bg-slate-50 rounded-t-2xl">
+                <div class="flex items-center gap-1.5">
+                    <span class="text-emerald-500 font-bold text-base">📊</span>
+                    <h3 class="text-sm font-bold text-slate-800">DARTS_SCORE_SHEET.XLSX</h3>
+                </div>
+                <button onclick="toggleSheetModal()" class="text-slate-400 hover:text-slate-600 text-xl font-bold">×</button>
+            </div>
+            
+            <div class="p-4 overflow-auto flex-grow" id="sheet-container">
+                <!-- Excel Table Simulation -->
+                <table class="w-full text-left border-collapse border border-slate-200 text-xs mono">
+                    <thead class="bg-slate-100 text-slate-700">
+                        <tr>
+                            <th class="border border-slate-200 p-2 text-center w-12">ROW</th>
+                            <th class="border border-slate-200 p-2">PEMAIN</th>
+                            <th class="border border-slate-200 p-2 text-center w-24">BALINGAN</th>
+                            <th class="border border-slate-200 p-2 text-center w-24">BAKI SKOR</th>
+                            <th class="border border-slate-200 p-2 text-center w-20">LOGIK</th>
+                        </tr>
+                    </thead>
+                    <tbody id="sheet-table-body" class="divide-y divide-slate-100">
+                        <!-- Dynamic Rows here -->
+                    </tbody>
+                </table>
+                <div id="sheet-empty-state" class="text-center py-8 text-slate-400 hidden">
+                    Tiada rekod giliran lagi untuk leg ini. Mulakan balingan!
+                </div>
+            </div>
+
+            <div class="p-3 border-t border-slate-200 bg-slate-50 rounded-b-2xl flex flex-col sm:flex-row justify-between items-center gap-2">
+                <div class="text-[10px] text-slate-500">
+                    *Formula Auto-Calculate: <code class="text-amber-600 font-bold">=PREV_SCORE - THROWN</code>
+                </div>
+                <div class="flex gap-2 w-full sm:w-auto">
+                    <button onclick="exportToCSV()" class="flex-1 sm:flex-none bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition shadow-sm">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                        <span>EXPORT TO EXCEL (.CSV)</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Score Modal -->
+    <div id="edit-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm items-center justify-center p-4 z-50 hidden flex">
+        <div class="bg-white rounded-2xl w-full max-w-xs border border-slate-200 p-5 shadow-2xl">
+            <h3 class="text-sm font-bold text-slate-800 text-center mb-4">✍️ BETULKAN SKOR BALINGAN</h3>
+            <p id="edit-player-label" class="text-xs text-slate-500 text-center mb-2"></p>
+            <div class="flex items-center justify-center gap-2 mb-4">
+                <button onclick="adjustEditScore(-5)" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 rounded font-bold text-xs text-slate-600">-5</button>
+                <button onclick="adjustEditScore(-1)" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 rounded font-bold text-xs text-slate-600">-1</button>
+                <input id="edit-score-input" type="number" class="w-20 text-center text-lg font-bold border border-slate-300 rounded-lg p-1.5 focus:outline-none focus:border-amber-500" min="0" max="180">
+                <button onclick="adjustEditScore(1)" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 rounded font-bold text-xs text-slate-600">+1</button>
+                <button onclick="adjustEditScore(5)" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 rounded font-bold text-xs text-slate-600">+5</button>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="cancelEdit()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-600 py-2 rounded-xl text-xs font-bold">BATAL</button>
+                <button onclick="saveEdit()" class="flex-1 bg-amber-500 hover:bg-amber-600 text-white py-2 rounded-xl text-xs font-bold">KEMASKINI</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Winner Modal -->
+    <div id="winner-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm items-center justify-center p-4 z-50 hidden flex">
+        <div class="bg-white rounded-2xl w-full max-w-sm border-2 border-amber-500 p-6 text-center space-y-4 shadow-2xl">
+            <div class="text-5xl animate-bounce">🏆</div>
+            <h3 class="text-lg font-black text-amber-600 tracking-wider">TAHNIAH KEPADA PEMENANG!</h3>
+            <p id="winner-name-display" class="text-xl font-extrabold text-slate-800 uppercase tracking-wide"></p>
+            <p class="text-xs text-slate-500">Leg ini telah dimenangi secara rasmi!</p>
+            <button onclick="closeWinnerModal()" class="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white py-2.5 rounded-xl font-bold text-xs tracking-wider transition">
+                MULA LEG BARU
+            </button>
+        </div>
+    </div>
+
+    <!-- Toast Alert system -->
+    <div id="alert-toast" class="fixed top-6 left-1/2 transform -translate-x-1/2 bg-amber-500 text-white px-4 py-2 rounded-full font-bold text-xs shadow-2xl tracking-wide transition-all duration-300 opacity-0 pointer-events-none z-50 flex items-center gap-1.5">
+        <span id="alert-text">Alert!</span>
+    </div>
+
+    <script>
+        let playerPool = ["Azman", "Borhan", "Chong", "Daniel", "Eizlan", "Farhana", "Ghafar", "Halim", "Imran"];
+        
+        let gameSettings = {
+            mode: "single", // "single", "doubles", "3some", "1v1v1"
+            t1Players: ["Azman"],
+            t2Players: ["Borhan"],
+            t3Players: ["Chong"]
+        };
+
+        let gameState = {
+            startScore: 501, 
+            t1Score: 501,
+            t2Score: 501,
+            t3Score: 501,
+            scoreLog: [], // Source of truth
+            currentTurnIndex: 0,
+            currentScoreInput: "",
+            editingLogIdx: -1
+        };
+
+        const checkoutTable = {
+            170: "T20 T20 D25", 167: "T20 T19 D25", 164: "T20 T18 D25", 161: "T20 T17 D25",
+            160: "T20 T20 D20", 158: "T20 T20 D19", 157: "T20 T19 D20", 156: "T20 T20 D18",
+            155: "T20 T19 D19", 154: "T20 T18 D20", 153: "T20 T19 D18", 152: "T20 T20 D16",
+            151: "T20 T17 D20", 150: "T20 T18 D18", 149: "T20 T19 D16", 148: "T20 T16 D20",
+            147: "T19 T16 D20", 146: "T20 T18 D16", 145: "T20 T15 D20", 144: "T20 T20 D12",
+            143: "T20 T17 D16", 142: "T20 T14 D20", 141: "T20 T15 D18", 140: "T20 T16 D16",
+            130: "T20 T10 D20", 120: "T20 S20 D20", 100: "T20 D20", 90: "T18 D18",
+            80: "T16 D16", 70: "T10 D20", 60: "S20 D20", 50: "BULLSEYE",
+            40: "D20", 32: "D16", 24: "D12", 16: "D8", 8: "D4", 4: "D2", 2: "D1"
+        };
+
+        window.onload = function() {
+            populatePlayerDropdowns();
+            renderSetupUI();
+            toggleSetupModal(true);
+        };
+
+        // --- SISTEM MAKLUM BALAS BUNYI (STABIL & MANTAP) ---
+        let globalAudioCtx = null;
+
+        function initAudio() {
+            if (!globalAudioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) {
+                    globalAudioCtx = new AudioContextClass();
+                }
+            }
+            // Selesaikan isu sekatan audio pelayar web secara automatik jika dalam keadaan "suspended"
+            if (globalAudioCtx && globalAudioCtx.state === 'suspended') {
+                globalAudioCtx.resume();
+            }
+            return globalAudioCtx;
+        }
+
+        function playFeedback(type) {
+            // Gegaran fizikal (Vibration API) dibuang sepenuhnya daripada fungsi ini untuk mengelakkan gangguan.
+            try {
+                const ctx = initAudio();
+                if (!ctx) return;
+
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                
+                if (type === 'click') {
+                    // Bunyi klik kayu/plastik lembut yang pendek
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(800, ctx.currentTime);
+                    gain.gain.setValueAtTime(0.05, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.05);
+                    osc.start(ctx.currentTime);
+                    osc.stop(ctx.currentTime + 0.05);
+                } else if (type === 'enter') {
+                    // Bip frekuensi tinggi bernada gembira yang memuaskan
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(650, ctx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(850, ctx.currentTime + 0.08);
+                    gain.gain.setValueAtTime(0.12, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.12);
+                    osc.start(ctx.currentTime);
+                    osc.stop(ctx.currentTime + 0.12);
+                } else if (type === 'bust' || type === 'error') {
+                    // Bunyi amaran bernada rendah yang unik
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(220, ctx.currentTime);
+                    osc.frequency.linearRampToValueAtTime(150, ctx.currentTime + 0.2);
+                    gain.gain.setValueAtTime(0.1, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
+                    osc.start(ctx.currentTime);
+                    osc.stop(ctx.currentTime + 0.2);
+                }
+            } catch (err) {
+                console.log("Audio Feedback API not initialized on this platform/gesture.", err);
+            }
+        }
+
+        function toggleFullscreen() {
+            playFeedback('click');
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => {
+                    console.log(`Ralat skrin penuh: ${err.message}`);
+                });
+            } else {
+                document.exitFullscreen();
+            }
+        }
+
+        function populatePlayerDropdowns() {
+            const dropdowns = ["select-t1-a", "select-t1-b", "select-t1-c", "select-t2-a", "select-t2-b", "select-t2-c", "select-t3-a"];
+            dropdowns.forEach((id, idx) => {
+                const el = document.getElementById(id);
+                el.innerHTML = "";
+                playerPool.forEach((player, pIdx) => {
+                    const opt = document.createElement("option");
+                    opt.value = player;
+                    opt.text = player;
+                    if (idx === pIdx) opt.selected = true; 
+                    el.appendChild(opt);
+                });
+            });
+        }
+
+        function addNewPlayer() {
+            playFeedback('click');
+            const input = document.getElementById("new-player-input");
+            const val = input.value.trim();
+            if (val === "") {
+                playFeedback('error');
+                showToast("Sila masukkan nama!");
+                return;
+            }
+            if (playerPool.includes(val)) {
+                playFeedback('error');
+                showToast("Nama pemain sudah ada!");
+                return;
+            }
+            playerPool.push(val);
+            populatePlayerDropdowns();
+            input.value = "";
+            showToast(`${val} ditambah.`);
+        }
+
+        function toggleSetupModal(forceOpen = null) {
+            const modal = document.getElementById("setup-modal");
+            if (forceOpen === true) {
+                modal.classList.remove("hidden");
+            } else if (forceOpen === false) {
+                modal.classList.add("hidden");
+            } else {
+                playFeedback('click');
+                modal.classList.toggle("hidden");
+            }
+        }
+
+        function toggleSheetModal() {
+            playFeedback('click');
+            const modal = document.getElementById("sheet-modal");
+            modal.classList.toggle("hidden");
+            if (!modal.classList.contains("hidden")) {
+                renderExcelSheet();
+            }
+        }
+
+        function setGameType(type) {
+            playFeedback('click');
+            gameSettings.mode = type;
+            const btnSingle = document.getElementById("mode-single");
+            const btnDoubles = document.getElementById("mode-doubles");
+            const btn3some = document.getElementById("mode-3some");
+            const btn1v1v1 = document.getElementById("mode-1v1v1");
+            
+            const selectT1B = document.getElementById("select-t1-b");
+            const selectT1C = document.getElementById("select-t1-c");
+            const selectT2B = document.getElementById("select-t2-b");
+            const selectT2C = document.getElementById("select-t2-c");
+            
+            const groupTeam3 = document.getElementById("group-team3-selection");
+
+            const normalClass = "py-2.5 px-1 rounded-xl font-bold text-[10px] sm:text-xs border-2 border-slate-200 hover:border-slate-300 bg-transparent text-slate-500 transition";
+            const activeClass = "py-2.5 px-1 rounded-xl font-bold text-[10px] sm:text-xs border-2 border-amber-500 bg-amber-50 text-amber-600 transition";
+            
+            btnSingle.className = normalClass;
+            btnDoubles.className = normalClass;
+            btn3some.className = normalClass;
+            btn1v1v1.className = normalClass;
+
+            // Reset dynamic fields
+            selectT1B.classList.add("hidden");
+            selectT1C.classList.add("hidden");
+            selectT2B.classList.add("hidden");
+            selectT2C.classList.add("hidden");
+            groupTeam3.classList.add("hidden");
+
+            if (type === "single") {
+                btnSingle.className = activeClass;
+                document.getElementById("label-team1-selection").innerText = "PLAYER 1";
+                document.getElementById("label-team2-selection").innerText = "PLAYER 2";
+            } else if (type === "doubles") {
+                btnDoubles.className = activeClass;
+                selectT1B.classList.remove("hidden");
+                selectT2B.classList.remove("hidden");
+                document.getElementById("label-team1-selection").innerText = "PLAYER 1 (BEREGU)";
+                document.getElementById("label-team2-selection").innerText = "PLAYER 2 (BEREGU)";
+            } else if (type === "3some") {
+                btn3some.className = activeClass;
+                selectT1B.classList.remove("hidden");
+                selectT1C.classList.remove("hidden");
+                selectT2B.classList.remove("hidden");
+                selectT2C.classList.remove("hidden");
+                document.getElementById("label-team1-selection").innerText = "PLAYER 1 (3SOME)";
+                document.getElementById("label-team2-selection").innerText = "PLAYER 2 (3SOME)";
+            } else if (type === "1v1v1") {
+                btn1v1v1.className = activeClass;
+                groupTeam3.classList.remove("hidden");
+                document.getElementById("label-team1-selection").innerText = "PLAYER 1";
+                document.getElementById("label-team2-selection").innerText = "PLAYER 2";
+                document.getElementById("label-team3-selection").innerText = "PLAYER 3";
+            }
+        }
+
+        function startGame() {
+            playFeedback('enter');
+            const mode = gameSettings.mode;
+            const t1a = document.getElementById("select-t1-a").value;
+            const t1b = document.getElementById("select-t1-b").value;
+            const t1c = document.getElementById("select-t1-c").value;
+            const t2a = document.getElementById("select-t2-a").value;
+            const t2b = document.getElementById("select-t2-b").value;
+            const t2c = document.getElementById("select-t2-c").value;
+            const t3a = document.getElementById("select-t3-a").value;
+
+            // Unique Validation check
+            let selectedList = [];
+            if (mode === "single") {
+                selectedList = [t1a, t2a];
+            } else if (mode === "doubles") {
+                selectedList = [t1a, t1b, t2a, t2b];
+            } else if (mode === "3some") {
+                selectedList = [t1a, t1b, t1c, t2a, t2b, t2c];
+            } else if (mode === "1v1v1") {
+                selectedList = [t1a, t2a, t3a];
+            }
+
+            const duplicates = selectedList.filter((item, index) => selectedList.indexOf(item) !== index);
+            if (duplicates.length > 0) {
+                playFeedback('error');
+                showToast("Pemain yang sama tidak boleh diletakkan di beberapa posisi!");
+                return;
+            }
+
+            gameSettings.t1Players = mode === "single" ? [t1a] : (mode === "doubles" ? [t1a, t1b] : (mode === "3some" ? [t1a, t1b, t1c] : [t1a]));
+            gameSettings.t2Players = mode === "single" ? [t2a] : (mode === "doubles" ? [t2a, t2b] : (mode === "3some" ? [t2a, t2b, t2c] : [t2a]));
+            gameSettings.t3Players = [t3a];
+
+            // Set starting score: 701 for 3some (3v3), 501 for others
+            if (mode === "3some") {
+                gameState.startScore = 701;
+            } else {
+                gameState.startScore = 501;
+            }
+
+            try {
+                if (!document.fullscreenElement) {
+                    document.documentElement.requestFullscreen().catch(() => {});
+                }
+            } catch(e) {}
+
+            resetGame();
+            toggleSetupModal(false);
+            showToast("Leg baru bermula!");
+        }
+
+        function resetGame() {
+            playFeedback('click');
+            gameState.t1Score = gameState.startScore;
+            gameState.t2Score = gameState.startScore;
+            gameState.t3Score = gameState.startScore;
+            gameState.scoreLog = [];
+            gameState.currentTurnIndex = 0;
+            gameState.currentScoreInput = "";
+            
+            updateScoreboardUI();
+        }
+
+        function getActivePlayer(turnIdx = gameState.currentTurnIndex) {
+            const mode = gameSettings.mode;
+
+            if (mode === "single") {
+                if (turnIdx % 2 === 0) {
+                    return { name: gameSettings.t1Players[0], team: 1 };
+                } else {
+                    return { name: gameSettings.t2Players[0], team: 2 };
+                }
+            } else if (mode === "doubles") {
+                // Cycle of 4 (T1A -> T2A -> T1B -> T2B)
+                const cycle = turnIdx % 4;
+                if (cycle === 0) return { name: gameSettings.t1Players[0], team: 1 };
+                if (cycle === 1) return { name: gameSettings.t2Players[0], team: 2 };
+                if (cycle === 2) return { name: gameSettings.t1Players[1], team: 1 };
+                return { name: gameSettings.t2Players[1], team: 2 };
+            } else if (mode === "3some") {
+                // Cycle of 6 (T1A -> T2A -> T1B -> T2B -> T1C -> T2C)
+                const cycle = turnIdx % 6;
+                if (cycle === 0) return { name: gameSettings.t1Players[0], team: 1 };
+                if (cycle === 1) return { name: gameSettings.t2Players[0], team: 2 };
+                if (cycle === 2) return { name: gameSettings.t1Players[1], team: 1 };
+                if (cycle === 3) return { name: gameSettings.t2Players[1], team: 2 };
+                if (cycle === 4) return { name: gameSettings.t1Players[2], team: 1 };
+                return { name: gameSettings.t2Players[2], team: 2 };
+            } else if (mode === "1v1v1") {
+                // Cycle of 3 (T1A -> T2A -> T3A)
+                const cycle = turnIdx % 3;
+                if (cycle === 0) return { name: gameSettings.t1Players[0], team: 1 };
+                if (cycle === 1) return { name: gameSettings.t2Players[0], team: 2 };
+                return { name: gameSettings.t3Players[0], team: 3 };
+            }
+        }
+
+        function pressKey(num) {
+            playFeedback('click');
+            if (gameState.currentScoreInput.length >= 3) return;
+            gameState.currentScoreInput += num;
+            updateInputUI();
+        }
+
+        function pressBackspace() {
+            playFeedback('click');
+            gameState.currentScoreInput = gameState.currentScoreInput.slice(0, -1);
+            updateInputUI();
+        }
+
+        function clearScoreInput() {
+            playFeedback('click');
+            gameState.currentScoreInput = "";
+            updateInputUI();
+        }
+
+        function updateInputUI() {
+            const display = document.getElementById("score-display");
+            display.innerText = gameState.currentScoreInput === "" ? "0" : gameState.currentScoreInput;
+        }
+
+        function pressBust() {
+            playFeedback('bust');
+            const active = getActivePlayer();
+            
+            gameState.scoreLog.push({
+                player: active.name,
+                team: active.team,
+                thrown: 0,
+                status: "BUST",
+                remaining: 0, 
+                prevScore: 0  
+            });
+            
+            gameState.currentTurnIndex++;
+            recalculateScores();
+            clearScoreInput();
+            showToast(`${active.name} BUST! Giliran bertukar.`);
+        }
+
+        function pressUndo() {
+            playFeedback('click');
+            if (gameState.scoreLog.length === 0) {
+                playFeedback('error');
+                showToast("Tiada giliran untuk di-undo!");
+                return;
+            }
+
+            gameState.scoreLog.pop();
+            gameState.currentTurnIndex--;
+            recalculateScores();
+            clearScoreInput();
+            showToast("Undo berjaya!");
+        }
+
+        function submitScore() {
+            const val = parseInt(gameState.currentScoreInput || 0);
+            if (isNaN(val) || val < 0 || val > 180) {
+                playFeedback('error');
+                showToast("Mata dibaling mestilah di antara 0 hingga 180!");
+                clearScoreInput();
+                return;
+            }
+
+            playFeedback('enter');
+            const active = getActivePlayer();
+
+            gameState.scoreLog.push({
+                player: active.name,
+                team: active.team,
+                thrown: val,
+                status: "NORMAL",
+                remaining: 0,
+                prevScore: 0
+            });
+
+            gameState.currentTurnIndex++;
+            recalculateScores();
+            clearScoreInput();
+
+            // Check winner from finalized recalculation
+            if (gameState.t1Score === 0) {
+                showWinnerModal(gameSettings.t1Players.join(" & "));
+            } else if (gameState.t2Score === 0) {
+                showWinnerModal(gameSettings.t2Players.join(" & "));
+            } else if (gameSettings.mode === "1v1v1" && gameState.t3Score === 0) {
+                showWinnerModal(gameSettings.t3Players.join(" & "));
+            }
+        }
+
+        function recalculateScores() {
+            let t1 = gameState.startScore;
+            let t2 = gameState.startScore;
+            let t3 = gameState.startScore;
+
+            gameState.scoreLog.forEach((log) => {
+                const currentScore = (log.team === 1) ? t1 : ((log.team === 2) ? t2 : t3);
+                log.prevScore = currentScore;
+
+                if (log.status === "BUST") {
+                    log.thrown = 0;
+                    log.remaining = currentScore;
+                } else {
+                    let nextScore = currentScore - log.thrown;
+                    if (nextScore < 0 || nextScore === 1) {
+                        log.remaining = currentScore;
+                        log.status = "BUST";
+                        log.thrown = 0;
+                    } else if (nextScore === 0) {
+                        log.remaining = 0;
+                        log.status = "LEG WIN!";
+                        if (log.team === 1) t1 = 0; 
+                        else if (log.team === 2) t2 = 0;
+                        else t3 = 0;
+                    } else {
+                        log.remaining = nextScore;
+                        log.status = "NORMAL";
+                        if (log.team === 1) t1 = nextScore; 
+                        else if (log.team === 2) t2 = nextScore;
+                        else t3 = nextScore;
+                    }
+                }
+            });
+
+            gameState.t1Score = t1;
+            gameState.t2Score = t2;
+            gameState.t3Score = t3;
+
+            updateScoreboardUI();
+        }
+
+        function openEditModal(logIdx) {
+            playFeedback('click');
+            gameState.editingLogIdx = logIdx;
+            const log = gameState.scoreLog[logIdx];
+            document.getElementById("edit-player-label").innerText = `Betulkan balingan ${log.player} (Turn ${logIdx + 1})`;
+            document.getElementById("edit-score-input").value = log.thrown;
+            document.getElementById("edit-modal").classList.remove("hidden");
+        }
+
+        function adjustEditScore(amt) {
+            playFeedback('click');
+            const input = document.getElementById("edit-score-input");
+            let val = parseInt(input.value || 0) + amt;
+            if (val < 0) val = 0;
+            if (val > 180) val = 180;
+            input.value = val;
+        }
+
+        function cancelEdit() {
+            playFeedback('click');
+            document.getElementById("edit-modal").classList.add("hidden");
+            gameState.editingLogIdx = -1;
+        }
+
+        function saveEdit() {
+            const input = document.getElementById("edit-score-input");
+            const val = parseInt(input.value || 0);
+            if (isNaN(val) || val < 0 || val > 180) {
+                playFeedback('error');
+                showToast("Sila masukkan nilai yang sah (0-180)!");
+                return;
+            }
+
+            playFeedback('enter');
+            const log = gameState.scoreLog[gameState.editingLogIdx];
+            log.thrown = val;
+            if (val === 0) {
+                log.status = "BUST";
+            } else {
+                log.status = "NORMAL";
+            }
+
+            recalculateScores();
+            document.getElementById("edit-modal").classList.add("hidden");
+            gameState.editingLogIdx = -1;
+            showToast("Skor berjaya dikemaskini & dikira semula!");
+        }
+
+        function showWinnerModal(name) {
+            playFeedback('enter');
+            document.getElementById("winner-name-display").innerText = name;
+            document.getElementById("winner-modal").classList.remove("hidden");
+        }
+
+        function closeWinnerModal() {
+            playFeedback('click');
+            document.getElementById("winner-modal").classList.add("hidden");
+            resetGame();
+        }
+
+        function getCheckoutSuggestion(score) {
+            if (score > 170) return "No Checkout";
+            if (checkoutTable[score]) return checkoutTable[score];
+            if (score <= 40 && score % 2 === 0) return "D" + (score / 2);
+            if (score <= 50) {
+                let single = score - 32;
+                if (single > 0 && single <= 20) return `S${single} D16`;
+            }
+            return "Setup Score";
+        }
+
+        function updateScoreboardUI() {
+            document.getElementById("t1-score").innerText = gameState.t1Score;
+            document.getElementById("t2-score").innerText = gameState.t2Score;
+            document.getElementById("t3-score").innerText = gameState.t3Score;
+
+            document.getElementById("t1-checkout-suggestion").innerText = getCheckoutSuggestion(gameState.t1Score);
+            document.getElementById("t2-checkout-suggestion").innerText = getCheckoutSuggestion(gameState.t2Score);
+            document.getElementById("t3-checkout-suggestion").innerText = getCheckoutSuggestion(gameState.t3Score);
+
+            const active = getActivePlayer();
+            
+            const grid = document.getElementById("scoreboard-grid");
+            const p1Pane = document.getElementById("pane-t1");
+            const p2Pane = document.getElementById("pane-t2");
+            const p3Pane = document.getElementById("pane-t3");
+            const t1ActiveBadge = document.getElementById("t1-active-player-badge");
+            const t2ActiveBadge = document.getElementById("t2-active-player-badge");
+            const t3ActiveBadge = document.getElementById("t3-active-player-badge");
+
+            const is3Way = gameSettings.mode === "1v1v1";
+
+            // STRIKTIFIKASI: Atur lajur grid secara mutlak (2 lajur untuk 1v1, 2v2, 3some. 3 lajur HANYA untuk 1v1v1)
+            if (is3Way) {
+                grid.className = "grid grid-cols-3 h-[42dvh] divide-x-2 divide-slate-200 border-b-2 border-slate-200 shrink-0";
+            } else {
+                grid.className = "grid grid-cols-2 h-[42dvh] divide-x-2 divide-slate-200 border-b-2 border-slate-200 shrink-0";
+            }
+
+            // Atur nama pasukan paparan di atas kad
+            const activeTeamTag = `👉 <span class="text-amber-950 font-black underline uppercase text-xs sm:text-sm md:text-base">${active.name}</span>`;
+            document.getElementById("active-player-banner").innerText = `${active.name}`;
+
+            // Tetapkan status pudar bagi pemain pasif dan pekat bagi pemain aktif (Sembunyikan p3 jika bukan 1v1v1)
+            let p1Class = "flex flex-col justify-between p-1 opacity-40 scale-95 transition-all duration-300 bg-slate-50 border border-transparent rounded-xl min-h-0";
+            let p2Class = "flex flex-col justify-between p-1 opacity-40 scale-95 transition-all duration-300 bg-slate-50 border border-transparent rounded-xl min-h-0";
+            let p3Class = "flex flex-col justify-between p-1 opacity-40 scale-95 transition-all duration-300 bg-slate-50 border border-transparent rounded-xl min-h-0" + (is3Way ? "" : " hidden");
+            
+            t1ActiveBadge.innerHTML = gameSettings.mode === "1v1v1" ? gameSettings.t1Players[0] : gameSettings.t1Players.join(" & ");
+            t2ActiveBadge.innerHTML = gameSettings.mode === "1v1v1" ? gameSettings.t2Players[0] : gameSettings.t2Players.join(" & ");
+            t3ActiveBadge.innerHTML = gameSettings.t3Players[0];
+
+            if (active.team === 1) {
+                p1Class = "flex flex-col justify-between p-1 bg-amber-100/90 border-2 border-amber-500/90 transition-all duration-300 scale-100 shadow-md rounded-xl z-10 min-h-0";
+                t1ActiveBadge.innerHTML = activeTeamTag;
+            } else if (active.team === 2) {
+                p2Class = "flex flex-col justify-between p-1 bg-amber-100/90 border-2 border-amber-500/90 transition-all duration-300 scale-100 shadow-md rounded-xl z-10 min-h-0";
+                t2ActiveBadge.innerHTML = activeTeamTag;
+            } else if (active.team === 3 && is3Way) {
+                p3Class = "flex flex-col justify-between p-1 bg-amber-100/90 border-2 border-amber-500/90 transition-all duration-300 scale-100 shadow-md rounded-xl z-10 min-h-0";
+                t3ActiveBadge.innerHTML = activeTeamTag;
+            }
+
+            p1Pane.className = p1Class;
+            p2Pane.className = p2Class;
+            p3Pane.className = p3Class;
+
+            renderHistoricFeeds();
+        }
+
+        function renderHistoricFeeds() {
+            const t1List = document.getElementById("t1-history-list");
+            const t2List = document.getElementById("t2-history-list");
+            const t3List = document.getElementById("t3-history-list");
+
+            t1List.innerHTML = "";
+            t2List.innerHTML = "";
+            t3List.innerHTML = "";
+
+            let t1Turns = [];
+            let t2Turns = [];
+            let t3Turns = [];
+
+            // Uruskan penyusunan indeks mengikut giliran asal
+            gameState.scoreLog.forEach((log, index) => {
+                if (log.team === 1) {
+                    t1Turns.push({ log, index });
+                } else if (log.team === 2) {
+                    t2Turns.push({ log, index });
+                } else {
+                    t3Turns.push({ log, index });
+                }
+            });
+
+            // Fungsi melukis baris giliran di dalam senarai yang diskrol
+            const renderCol = (listEl, listData) => {
+                if (listData.length === 0) {
+                    listEl.innerHTML = `<div class="text-center text-slate-400 italic py-6 text-xs">Sedia...</div>`;
+                } else {
+                    listData.forEach((item) => {
+                        const row = document.createElement("div");
+                        row.onclick = () => openEditModal(item.index);
+                        // Ditukar kepada justify-between untuk paparan satu baris (sebelah-menyebelah)
+                        row.className = `flex flex-row justify-between items-center px-2.5 py-1.5 cursor-pointer hover:bg-amber-200/60 rounded-lg transition-all mono border-b border-slate-200/50 shrink-0 ${item.log.status === 'BUST' ? 'text-red-500 bg-red-100/50' : 'text-slate-800'}`;
+                        
+                        const displayThrown = item.log.status === 'BUST' ? 'BUST' : `-${item.log.thrown}`;
+                        row.innerHTML = `
+                            <div class="text-amber-600 font-black text-lg sm:text-xl">${displayThrown}</div>
+                            <div class="text-slate-900 font-black text-lg sm:text-xl">${item.log.remaining}</div>
+                        `;
+                        listEl.appendChild(row);
+                    });
+                    
+                    // Auto-scroll ke bahagian paling bawah untuk giliran terbaru
+                    setTimeout(() => {
+                        listEl.scrollTop = listEl.scrollHeight;
+                    }, 20);
+                }
+            };
+
+            renderCol(t1List, t1Turns);
+            renderCol(t2List, t2Turns);
+            if (gameSettings.mode === "1v1v1") {
+                renderCol(t3List, t3Turns);
+            }
+        }
+
+        function renderExcelSheet() {
+            const tbody = document.getElementById("sheet-table-body");
+            const emptyState = document.getElementById("sheet-empty-state");
+            tbody.innerHTML = "";
+
+            if (gameState.scoreLog.length === 0) {
+                emptyState.classList.remove("hidden");
+                return;
+            }
+            emptyState.classList.add("hidden");
+
+            gameState.scoreLog.forEach((log, index) => {
+                const row = document.createElement("tr");
+                row.className = log.status === "BUST" ? "text-red-500 bg-red-50" : "hover:bg-slate-50";
+                
+                let logikText = log.status;
+                if (log.status === "NORMAL") {
+                    logikText = `${log.prevScore} - ${log.thrown}`;
+                }
+
+                row.innerHTML = `
+                    <td class="border border-slate-200 p-2 text-center text-slate-400 font-bold">${index + 1}</td>
+                    <td class="border border-slate-200 p-2 font-semibold text-slate-700">${log.player}</td>
+                    <td class="border border-slate-200 p-2 text-center font-bold text-amber-600">${log.thrown}</td>
+                    <td class="border border-slate-200 p-2 text-center font-bold text-slate-800">${log.remaining}</td>
+                    <td class="border border-slate-200 p-2 text-center text-slate-500 text-[10px]">${logikText}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function exportToCSV() {
+            playFeedback('click');
+            if (gameState.scoreLog.length === 0) {
+                playFeedback('error');
+                showToast("Tiada data untuk dieksport!");
+                return;
+            }
+
+            let csvContent = "data:text/csv;charset=utf-8,";
+            csvContent += "ROW_EXCEL,NAMA_PEMAIN,MATA_DIBALING,BAKI_MATA,STATUS_LOGIK\n";
+
+            gameState.scoreLog.forEach((log, index) => {
+                const rowData = [
+                    index + 1,
+                    `"${log.player}"`,
+                    log.thrown,
+                    log.remaining,
+                    log.status
+                ];
+                csvContent += rowData.join(",") + "\n";
+            });
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `Darts_Match_Log_${Date.now()}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast("Excel CSV berjaya dimuat turun!");
+        }
+
+        function showToast(text) {
+            const toast = document.getElementById("alert-toast");
+            const el = document.getElementById("alert-text");
+            el.innerText = text;
+            toast.style.opacity = "1";
+            toast.style.pointerEvents = "auto";
+            
+            setTimeout(() => {
+                toast.style.opacity = "0";
+                toast.style.pointerEvents = "none";
+            }, 2000);
+        }
+
+        function renderSetupUI() {
+            setGameType(gameSettings.mode);
+        }
+    </script>
+</body>
+</html>
